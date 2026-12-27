@@ -1,6 +1,16 @@
 ---
-layout:	analytics
+layout: default
+title: Terrain
+description: A randomly generated WebGL terrain you can fly over.
 ---
+
+<canvas id="myGLCanvas" style="position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1"></canvas>
+
+<div style="position: fixed; left: 1rem; bottom: 1rem; padding: 0.5rem 1rem; color: #fff; background: #000c">
+  <h1 style="margin: 0; font-size: 1.25rem">Terrain</h1>
+  <p style="margin: 0">I/K: speed up/slow down. W/S: pitch. A/D: roll. Reload for new terrain.</p>
+  <a href="/" style="color: inherit">Home</a>
+</div>
 
 <script id="shader-vs" type="x-shader/x-vertex">
     attribute vec3 aVertexNormal;
@@ -88,15 +98,6 @@ layout:	analytics
 </script>
 
 <script src="/assets/js/gl-matrix-min.js"></script>
-<script src="/assets/js/webgl-utils.js"></script>
 <script src="/assets/js/Terrain.js"></script>
 <script src="/assets/js/background.js"></script>
-<body style="margin: 0px" onload="startup();">
-  <div id="wrapper">
-    <div style="position: absolute; left:0px; top:0px; width:100%; height: 100%">
-      <canvas id="myGLCanvas" width="800" height="800"></canvas>
-    </div>
-    <div style="position: absolute; z-index: 1">
-      {{ content }}
-    </div>
-</body>
+<script>startup();</script>

@@ -356,16 +356,24 @@ function getTransformQuat(axis, rotation, degree) {
 
 //----------------------------------------------------------------------------------
 /**
+ * Match the drawing buffer to the window size
+ */
+function resize() {
+  canvas.width = gl.viewportWidth = window.innerWidth;
+  canvas.height = gl.viewportHeight = window.innerHeight;
+}
+
+//----------------------------------------------------------------------------------
+/**
  * Startup function called from html code to start program.
  */
  function startup() {
   canvas = document.getElementById("myGLCanvas");
 
-  ctx = canvas.getContext('webgl')
-  ctx.canvas.width  = window.innerWidth;
-  ctx.canvas.height = window.innerHeight;
-
   gl = createGLContext(canvas);
+  if (!gl) return;
+  resize();
+  window.addEventListener('resize', resize);
   setupShaders();
   setupBuffers();
   gl.clearColor(0.0, 0.0, 0.0, 1.0);
@@ -410,7 +418,7 @@ function getTransformQuat(axis, rotation, degree) {
     }
   });
 
-  draw();
+  tick();
 }
 
 //----------------------------------------------------------------------------------
@@ -435,6 +443,6 @@ function updateView() {
  */
 function tick() {
   updateView();
-  requestAnimFrame(tick);
+  requestAnimationFrame(tick);
   draw();
 }
