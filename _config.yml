@@ -1,1 +1,4 @@
-theme: jekyll-theme-slate
+title: Rafi Long
+description: Rafi Long is a software engineer.
+# Without this, GitHub Pages applies its default theme.
+theme: null
