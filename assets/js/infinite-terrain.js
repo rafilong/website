@@ -1,9 +1,15 @@
 /**
- * @file Endless terrain at the bottom of the home page. Scrolling flies forward.
+ * @file Endless terrain at the bottom of the home page.
  *
  * Heights depend only on world coordinates, so strips of land always line up.
  * One world unit is one grid cell. x is right, y is up and z is forward.
  */
+
+/** What moves the camera forward. */
+export const Motion = Object.freeze({
+  DRIFT: 'drift', // time, at a fixed speed
+  SCROLL: 'scroll', // scrolling, on a page that never ends
+});
 
 const HALF_WIDTH = 170; // cells to each side of the camera
 const DEPTH = 32; // cells per strip, front to back
@@ -11,7 +17,8 @@ const VIEW_DISTANCE = 170; // the fog hides everything by here
 const MAX_HEIGHT = 9;
 const CAMERA_HEIGHT = 14; // clear of the highest peaks
 const HORIZON = 0.55; // -1 is the bottom of the canvas, 1 is the top
-const CELLS_PER_PIXEL = 0.04;
+const DRIFT_SPEED = 6; // cells per second
+const CELLS_PER_PIXEL = 0.04; // when scrolling
 const SEA_LEVEL = -3;
 const COLUMNS = 2 * HALF_WIDTH + 1;
 
@@ -217,9 +224,10 @@ function createRenderer(gl) {
 
 /**
  * Add the terrain below the page's content.
- * @param {HTMLElement} scene Holds the content, and stays pinned while scrolling
+ * @param {HTMLElement} scene Holds the content
+ * @param {string} motion One of Motion
  */
-export function start(scene) {
+export function start(scene, motion) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl');
@@ -229,15 +237,29 @@ export function start(scene) {
   const spacer = document.createElement('div');
   scene.append(canvas);
   scene.after(spacer);
-  scene.classList.add('has-terrain');
+  scene.classList.add('has-terrain', `terrain-${motion}`);
 
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let onScreen = true;
+  let cameraZ = 0;
+  let lastTime = 0;
   let queued = false;
-  function render() {
+
+  function render(time) {
     queued = false;
-    // Keep the page a few screens longer than the current position.
-    const needed = Math.max(0, window.scrollY) + 3 * window.innerHeight;
-    if (spacer.offsetHeight < needed) spacer.style.height = `${needed + 3 * window.innerHeight}px`;
-    if (!gl.isContextLost()) draw(Math.max(0, window.scrollY) * CELLS_PER_PIXEL);
+    if (motion === Motion.SCROLL) {
+      const scrolled = Math.max(0, window.scrollY);
+      // Keep the page a few screens longer than the current position.
+      const needed = scrolled + 3 * window.innerHeight;
+      if (spacer.offsetHeight < needed) spacer.style.height = `${needed + 3 * window.innerHeight}px`;
+      cameraZ = scrolled * CELLS_PER_PIXEL;
+    } else if (onScreen && !reducedMotion.matches) {
+      // The limit stops the camera jumping ahead after a pause, such as a hidden tab.
+      cameraZ += DRIFT_SPEED * Math.min(time - lastTime, 100) / 1000;
+      lastTime = time;
+      queueRender();
+    }
+    if (!gl.isContextLost()) draw(cameraZ);
   }
   function queueRender() {
     if (!queued) requestAnimationFrame(render);
@@ -252,7 +274,15 @@ export function start(scene) {
   }
 
   new ResizeObserver(resize).observe(canvas);
-  window.addEventListener('scroll', queueRender, { passive: true });
+  if (motion === Motion.SCROLL) {
+    window.addEventListener('scroll', queueRender, { passive: true });
+  } else {
+    reducedMotion.addEventListener('change', queueRender);
+    new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      queueRender();
+    }).observe(canvas);
+  }
   canvas.addEventListener('webglcontextlost', (event) => event.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => {
     draw = createRenderer(gl);
